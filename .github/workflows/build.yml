@@ -1,0 +1,36 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Localizar projeto
+        run: |
+          if [ -f CarLauncher.zip ]; then unzip -o CarLauncher.zip -d _src; fi
+          if [ -d _src/CarLauncher ]; then echo "PROJ=_src/CarLauncher" >> "$GITHUB_ENV"
+          elif [ -d app ]; then echo "PROJ=." >> "$GITHUB_ENV"
+          else echo "Projeto nao encontrado"; exit 1; fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+
+      - name: Compilar
+        working-directory: ${{ env.PROJ }}
+        run: gradle assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CarLauncher-apk
+          path: ${{ env.PROJ }}/app/build/outputs/apk/debug/app-debug.apk
